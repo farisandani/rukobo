@@ -9,9 +9,10 @@ melalui Google Apps Script (Code.gs).
 - `manifest.webmanifest`, `sw.js`, `icons/`: agar bisa dipasang di layar utama HP
 - `vercel.json`: pengaturan Vercel
 
-## Ikon
-Semua ikon dibuat dari logo resmi Rumah Kopi Bogor: `favicon.ico`, `icons/favicon.svg`,
-dan `icons/logo-*.png` untuk layar utama HP.
+## Mengganti ikon dengan logo sendiri
+Ganti file di folder `icons/` dengan logo Anda (format PNG, persegi, ukuran sama persis):
+`icon-192.png` (192×192), `icon-512.png` (512×512), `apple-touch-icon.png` (180×180),
+`favicon.png` (64×64). Nama toko di `manifest.webmanifest` juga bisa diubah.
 
 ## Setelah mengubah Code.gs
 Selalu perbarui deploy Apps Script: Deploy > Manage deployments > Edit >

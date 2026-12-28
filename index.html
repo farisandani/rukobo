@@ -465,6 +465,15 @@ nav.tabs svg{flex:none}
 }
 @media (hover:hover){.rrow:hover,.tx:not(:disabled):hover{background:var(--surface-2)}.chip:hover,.pick button:hover,.mini:hover,.datenav:hover{border-color:var(--muted)}.btn:hover{filter:brightness(1.04)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.plist{border:1px solid var(--line);border-radius:14px;overflow:hidden}.plist .switch{padding:12px 14px;font-weight:500}.plist .switch+.switch{border-top:1px solid var(--line)}
+.plist .switch>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}.plist .switch small{flex-basis:100%}.plist .num{font-weight:800}@media (max-width:639px){.plist .num{flex-basis:100%}}
+.pnames summary{cursor:pointer;font-weight:700;padding:6px 0}.pnames .f{margin-top:10px}
+.psec{margin:4px 0 -6px;font-size:14px;color:var(--ink)}
+.mlist{border:1px solid var(--line);border-radius:14px;overflow:hidden}.mrow+.mrow{border-top:1px solid var(--line)}
+.mrow summary{display:flex;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;list-style:none;min-height:52px}.mrow summary::-webkit-details-marker{display:none}
+.mrow .mid{flex:1;min-width:0}.mrow .mid b{display:block;font-size:14px;overflow-wrap:anywhere}.mrow .mid span{font-size:12px;color:var(--muted)}.mrow .mid .pill{font-size:11px;padding:1px 7px;color:var(--warn)}
+.mrow .pick{padding:2px 14px 14px}.mrow[hidden]{display:none}.pnames .mlist{margin-top:10px}
 </style>
 </head>
 <body>
@@ -792,7 +801,7 @@ function renderDay(){
   if(d.error){$("view").innerHTML=h+`<div class="status lock">${esc(d.error)}</div><button class="btn block" data-retry>Coba lagi</button>`;return;}
   if(!d.hasOpening)h+=`<div class="status todo">Belum ada stok awal. Isi dulu supaya hitungan benar.<button class="btn" data-sub="awal">Isi stok awal</button></div>`;
   if(!d.editable)h+=`<div class="status lock">🔒 Tanggal ini hanya bisa diubah owner.</div>`;
-  else if(d.done)h+=`<div class="status ok">✓ Sudah diinput${d.by?` oleh <b>${esc(d.by)}</b>`:""}${d.at?" · "+esc(d.at.slice(11)):""}</div>`;
+  else if(d.done)h+=`<div class="status ok"><span>✓ Sudah diinput${d.by?` oleh <b>${esc(d.by)}</b>`:""}${d.at?" · "+esc(d.at.slice(11)):""}</span></div>`;
   h+=`<div class="filterrow">${filterChips()}${takaranInfo()}</div>`;
   const items=d.items.filter(it=>S.filter==="all"||it.type===S.filter);
   if(!d.items.length)h+=`<div class="empty">Belum ada produk. ${isOwner()?"Tambahkan di Pengaturan.":""}</div>`;
@@ -986,11 +995,11 @@ function renderKas(){
   h+=`<div class="split"><div>`;
   h+=`<div class="card kas"><div><div class="k">Pemasukan</div><div class="v num c-in">${rp(d.masuk)}</div></div><div><div class="k">Pengeluaran</div><div class="v num c-out">${rp(d.keluar)}</div></div>
     <div class="saldo"><span class="k">Saldo ${S.date===S.today?"hari ini":fmtShort(S.date)}</span><span class="v num ${saldo<0?"c-out":""}">${saldo<0?"−":""}${rp(Math.abs(saldo))}</span></div></div>`;
-  if(d.editable)h+=`<div class="twobtn"><button class="btn in" data-newtx="Pemasukan">＋ Pemasukan</button><button class="btn out" data-newtx="Pengeluaran">− Pengeluaran</button></div>`;
+  if(d.editable)h+=`<div class="twobtn"><button class="btn in" data-newtx="Pemasukan">＋ Pemasukan</button><button class="btn out" data-newtx="Pengeluaran">− Pengeluaran</button></div><button class="btn block" data-post style="margin-bottom:12px">Impor dari POST.</button>`;
   else h+=`<div class="status lock">🔒 Tanggal ini hanya bisa diubah owner.</div>`;
   h+=`</div><div>`;
   h+=`<div class="sec first"><h3>Transaksi</h3><span class="small muted">${d.entries.length} catatan</span></div>`;
-  h+=d.entries.length?`<div class="rlist">${d.entries.map(e=>`<button class="tx" data-tx="${esc(e.id)}"><span class="ico ${e.type==="Pemasukan"?"in":"out"}">${e.type==="Pemasukan"?"↓":"↑"}</span><span class="mid"><b>${esc(e.cat).replace(/\//g,"/<wbr>")}</b><span>${esc([e.note,e.method,e.by,e.at.slice(11)].filter(Boolean).join(" · "))}</span></span><span class="amt num ${e.type==="Pemasukan"?"c-in":"c-out"}">${e.type==="Pemasukan"?"+":"−"}${rp(e.amount)}</span></button>`).join("")}</div>`
+  h+=d.entries.length?`<div class="rlist">${d.entries.map(e=>`<button class="tx" data-tx="${esc(e.id)}"><span class="ico ${e.type==="Pemasukan"?"in":"out"}">${e.type==="Pemasukan"?"↓":"↑"}</span><span class="mid"><b>${esc(e.cat).replace(/\//g,"/<wbr>")}${e.id.startsWith("POST|")?" · "+esc(e.method):""}</b><span>${esc([e.note,e.id.startsWith("POST|")?"":e.method,e.by,e.at.slice(11)].filter(Boolean).join(" · "))}</span></span><span class="amt num ${e.type==="Pemasukan"?"c-in":"c-out"}">${e.type==="Pemasukan"?"+":"−"}${rp(e.amount)}</span></button>`).join("")}</div>`
     :`<div class="card empty">Belum ada transaksi di tanggal ini.</div>`;
   h+=`</div></div>`;
   $("view").innerHTML=h;
@@ -1029,6 +1038,165 @@ function txDetail(id){
     $("txClose").onclick=closeSheet;
     if($("txDel"))$("txDel").onclick=async()=>{const b=$("txDel");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Ketuk lagi untuk menghapus";return;}
       b.disabled=true;try{S.finDay=await act(["kas"],"deleteFinance",id);closeSheet();renderKas();toast("Transaksi dihapus");}catch(err){toast(err.message,true);b.disabled=false;}};
+  });
+}
+
+/* ================= IMPOR DARI POST. ================= */
+const XLSX_SRC="/lib/xlsx.js",XLSX_SUM="";
+let xlsxP;function excelReader(){
+  return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement("script");s.src=XLSX_SRC;if(XLSX_SUM){s.integrity=XLSX_SUM;s.crossOrigin="anonymous";}
+    s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;s.remove();no(new Error("Pembaca Excel gagal dimuat. Periksa koneksi internet, lalu pilih filenya lagi."));};document.head.appendChild(s);}));
+}
+const POST_MONTH={jan:1,feb:2,mar:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,agu:8,agt:8,sep:9,oct:10,okt:10,nov:11,dec:12,des:12};
+function postDate(v){
+  if(typeof v==="number"&&v>30000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const t=String(v||"").trim();let m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  m=t.match(/^(\d{1,2})[\s-]+([A-Za-z]{3})[A-Za-z]*[\s-]+(\d{4})/);const mo=m&&POST_MONTH[m[2].toLowerCase()];return mo?m[3]+"-"+pad(mo)+"-"+pad(m[1]):"";
+}
+function postNum(v){if(typeof v==="number")return v;const t=String(v||"").replace(/[^\d,.-]/g,"");return Number(/[.,]\d{3}(\D|$)/.test(t)?t.replace(/[.,](?=\d{3}(\D|$))/g,"").replace(",","."):t.replace(",","."))||0;}
+const postName=k=>{const a=k.toLowerCase(),f=[["cash","Tunai"],["qris","QRIS"],["ewallet","Dompet digital"],["ecommerce","Pesanan online"],["misc","Lainnya"],["debit","Debit"],["credit","Kartu kredit"],["transfer","Transfer"],["bank","Transfer"],["lainnya","Lainnya"]].find(x=>a.includes(x[0]));return f?f[1]:k;};
+const postClean=(v,n)=>String(v==null?"":v).replace(/[|\s]+/g," ").replace(/^[\s=+']+/,"").trim().slice(0,n);
+/** Laporan per produk hanya menulis "other" untuk dompet digital dan debit: pakai nama yang sudah pernah diatur. */
+function postLabel(k,names){
+  if(names[k])return names[k];
+  const same=Object.keys(names).filter(x=>x.endsWith(" - "+k)||k.endsWith(" - "+x));
+  if(k==="other")return((names["ewallet - other"]||"Dompet digital")+" dan "+(names["debit - other"]||"Debit").toLowerCase()).slice(0,30);
+  return same.length===1?names[same[0]]:postName(k);
+}
+/** Baca laporan POST. (per produk atau "Detail Transaksi") menjadi total per tanggal, outlet, dan metode bayar. */
+function readPost(X,buf){
+  let wb;try{wb=X.read(buf,{type:"array",raw:true});}catch(e){throw new Error("File ini tidak bisa dibaca. Pilih file Excel yang diunduh dari POST.");}
+  let rows,hi=-1;for(const n of wb.SheetNames){rows=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""});hi=rows.findIndex(r=>r.includes("No Transaksi")&&r.includes("Total Uang Diterima"));if(hi>=0)break;}
+  if(hi<0)throw new Error("Ini bukan laporan penjualan dari POST. Pilih laporan penjualan per produk (product-sale-detail).");
+  const H=rows[hi],c=n=>H.indexOf(n),C={id:c("No Transaksi"),d:c("Tanggal"),o:c("Outlet"),m:c("Metode Pembayaran"),t:c("Tipe Transaksi"),s:c("Service Charge"),v:c("Total Uang Diterima"),p:c("Detail Produk"),va:c("Varian"),k:c("Kategori"),q:c("Banyak Penjualan"),no:c("No")};
+  const byItem=C.p>=0&&C.q>=0,menus=new Map(),sold=new Map(),trx=new Set();
+  if(C.d<0||C.m<0)throw new Error("Kolom Tanggal atau Metode Pembayaran tidak ada di laporan ini.");
+  const days=new Map(),seen=new Set(),other={n:0,total:0},keys=new Map();let n=0,total=0;
+  for(const r of rows.slice(hi+1)){
+    const id=String(r[C.id]||"").trim();if(!id||seen.has(byItem?id+"|"+r[C.no]:id+"|"+r[C.t]))continue;seen.add(byItem?id+"|"+r[C.no]:id+"|"+r[C.t]);
+    const v=postNum(r[C.v]),d=postDate(r[C.d]);
+    if(!d)throw new Error(`Tanggal transaksi ${id} tidak terbaca: "${r[C.d]}".`);
+    if((C.t>=0&&!["sales","item"].includes(String(r[C.t]).trim().toLowerCase()))||v<0){other.n++;other.total+=Math.abs(v);continue;}
+    if(byItem){
+      const va=postClean(r[C.va],40),mn=(postClean(r[C.p],80)+(va&&va!=="-"?" "+va:"")).slice(0,80).toUpperCase(),q=postNum(r[C.q]);
+      if(mn&&q>0){const e=menus.get(mn)||{name:mn,cat:String(r[C.k]||""),n:0};e.n+=q;menus.set(mn,e);const sd=sold.get(d)||new Map();sd.set(mn,(sd.get(mn)||0)+q);sold.set(d,sd);}
+    }
+    if(!v)continue;
+    const o=C.o>=0?postClean(r[C.o],40):"",k=postClean(r[C.m],60)||"Lainnya",dk="POST|"+d+"|"+o.toLowerCase()+"|";
+    if(!days.has(dk))days.set(dk,{key:dk,d,outlet:o,n:0,total:0,m:new Map()});
+    const x=days.get(dk),q=x.m.get(k)||{key:k,count:0,total:0,service:0};const first=!trx.has(id);trx.add(id);if(first)q.count++;q.total+=v;q.service+=C.s>=0?postNum(r[C.s]):0;x.m.set(k,q);if(first)x.n++;x.total+=v;
+    keys.set(k,(keys.get(k)||0)+v);if(first)n++;total+=v;
+  }
+  if(!n)throw new Error("Tidak ada transaksi penjualan di laporan ini.");
+  return{byItem,menus,sold,days:[...days.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.outlet.localeCompare(b.outlet)),keys:[...keys].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),other,n,total,outlets:new Set([...days.values()].map(x=>x.outlet)).size};
+}
+function postSheet(){
+  sheet(`<h3>Impor dari POST.</h3><div>Pilih laporan <b>penjualan per produk</b> (product-sale-detail) yang diunduh dari POST. Satu file ini mengisi pemasukan dan gelas terjual. Isinya bisa diperiksa dulu sebelum disimpan.</div>
+    <input type="file" id="postFile" class="sr-file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/octet-stream" aria-label="File laporan POST.">
+    <div class="err" id="postErr" role="alert"></div>
+    <button class="btn primary block" id="postPick">Pilih file laporan</button><button class="btn block" id="postNo">Batal</button>`,()=>{
+    $("postNo").onclick=closeSheet;const b=$("postPick"),f=$("postFile"),er=$("postErr");
+    b.onclick=()=>f.click();
+    f.onchange=async()=>{const file=f.files[0];if(!file)return;er.textContent="";spin(b,"Membaca laporan…");
+      try{if(file.size>15e6)throw new Error("File terlalu besar. Unduh laporan untuk rentang tanggal yang lebih pendek.");
+        const X=await excelReader(),rep=readPost(X,await file.arrayBuffer());
+        const info=await api("getPostInfo",S.token,[...new Set(rep.days.map(x=>x.d))]);
+        if($("postPick")===b){postFin(rep,info);postPreview(rep,info);}
+      }catch(e){er.textContent=e.message;f.value="";unspin(b,"Pilih file laporan");}};
+  });
+}
+/* ---- bahan tiap menu ---- */
+const SYRUP=[["vanil",/vanil/],["peach",/peach/],["cheese",/cheese/],["straw",/straw|berry/],["tiramisu",/tiramis/],["lychee",/lychee|lecy|leci|lychi/],["cinnam",/cin+[ao]m/],["hazel",/hazel/],["banana",/banana/],["mojito",/mojito/],["caramel",/caramel|karamel/]];
+const isFood=m=>/makanan|manual/i.test(m.cat);
+const isDrink=m=>!isFood(m)&&(/minuman|signature|kopi|coffee/i.test(m.cat)||/\b(ice|hot|latte|milk|milkshake|tea|teh|v60|tubruk|drip|yakult)\b/i.test(m.name));
+/** Saran dari nama menu. Selalu diperiksa owner sebelum dipakai. */
+function guessMenu(m){
+  if(isFood(m)||/ice cream|rotbak|pisgor|piskar/i.test(m.name))return[];const a=m.name.toLowerCase(),ids=[];
+  for(const p of S.products){const n=p.name.toLowerCase();
+    if(p.type==="Susu"){if(/\blatte|susu|\bmilk|cap+u|mac+hiato|moch?ac|moca\b/.test(a)&&!ids.some(i=>prodById(i).type==="Susu"))ids.push(p.id);}
+    else{const f=SYRUP.find(x=>n.includes(x[0]));if(f?f[1].test(a):n.length>3&&a.includes(n))ids.push(p.id);}}
+  return ids;
+}
+const menuNames=ids=>ids.map(i=>(S.allProducts.find(p=>p.id===i)||{}).name).filter(Boolean).join(", ");
+/** Pilih sirup dan susu yang dipakai tiap menu. list: [{name,cat,n}] */
+function recipeSheet(list,saved,done,back){
+  const cur={},isNew={},drink=new Set(list.filter(isDrink).map(m=>m.name));for(const m of list){isNew[m.name]=!saved[m.name];cur[m.name]=saved[m.name]?saved[m.name].slice():guessMenu(m);}
+  const rank=m=>cur[m.name].length?0:1,srt=a=>a.sort((x,y)=>rank(x)-rank(y)||y.n-x.n||x.name.localeCompare(y.name));
+  const a=srt(list.filter(m=>cur[m.name].length||isDrink(m))),b=srt(list.filter(m=>!a.includes(m)));
+  const row=m=>`<details class="mrow" data-m="${esc(m.name)}"><summary><span class="mid"><b>${esc(m.name)}</b><span data-lb></span></span>${m.n?`<span class="small muted">${fmt(m.n)} terjual</span>`:""}</summary><div class="pick">${S.products.map(p=>`<button type="button" data-rp="${esc(p.id)}" aria-pressed="${cur[m.name].includes(p.id)}">${esc(p.name)}</button>`).join("")}</div></details>`;
+  sheet(`<h3>Bahan tiap menu</h3><div class="small muted">Ketuk menu, lalu pilih sirup dan susu yang dipakainya. Satu gelas memakai satu takaran sesuai Pengaturan. Cukup diatur sekali.</div>
+    ${list.some(m=>isNew[m.name]&&cur[m.name].length)?`<div class="status lock">Tanda "saran" ditebak dari nama menu. Tanda "periksa" adalah minuman yang bahannya tidak tertebak. Periksa keduanya sebelum menyimpan.</div>`:""}
+    <input class="inp sm txt" id="rcQ" type="search" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off">
+    <div class="mlist" id="rcA">${a.map(row).join("")}</div>
+    ${b.length?`<details class="pnames" id="rcMore"><summary>${b.length} menu lain, dianggap tanpa sirup dan susu</summary><div class="mlist" id="rcB">${b.map(row).join("")}</div></details>`:""}
+    <div class="err" id="rcErr" role="alert"></div>
+    <button class="btn primary block" id="rcGo">Simpan bahan menu</button><button class="btn block" id="rcNo">Batal</button>`,el=>{
+    const lab=d=>{const k=d.dataset.m,ids=cur[k],t=menuNames(ids);d.querySelector("[data-lb]").innerHTML=t?`${esc(t)}${isNew[k]?' <span class="pill warn">saran</span>':""}`:`Tanpa sirup dan susu${isNew[k]&&drink.has(k)?' <span class="pill neutral">periksa</span>':""}`;};
+    el.querySelectorAll("[data-m]").forEach(d=>{lab(d);d.querySelectorAll("[data-rp]").forEach(x=>x.onclick=()=>{const k=d.dataset.m,i=cur[k].indexOf(x.dataset.rp);if(i<0)cur[k].push(x.dataset.rp);else cur[k].splice(i,1);x.setAttribute("aria-pressed",i<0);isNew[k]=false;lab(d);});});
+    $("rcQ").oninput=e=>{const q=e.target.value.trim().toUpperCase();el.querySelectorAll("[data-m]").forEach(d=>{d.hidden=!d.dataset.m.includes(q);});if($("rcMore")&&q)$("rcMore").open=true;};
+    $("rcNo").onclick=back;const g=$("rcGo");
+    g.onclick=async()=>{spin(g,"Menyimpan…");try{done(await act(["stok"],"saveRecipes",cur));}catch(e){$("rcErr").textContent=e.message;unspin(g,"Simpan bahan menu");}};
+  });
+}
+async function recipeSettings(b){
+  b.disabled=true;try{const r=await api("getRecipes",S.token),k=Object.keys(r);
+    if(!k.length)toast("Belum ada menu. Lakukan Impor dari POST. dulu di menu Keuangan.",true);
+    else recipeSheet(k.map(n=>({name:n,cat:"",n:0})),r,()=>{closeSheet();toast("Bahan menu tersimpan ✓");},closeSheet);
+  }catch(e){toast(e.message,true);}b.disabled=false;
+}
+/** Hitung gelas terjual per produk dari menu yang terjual. */
+function postStockDays(rep,info){
+  const used=new Set(Object.entries(info.recipes).flatMap(x=>x[1]).filter(i=>S.products.some(p=>p.id===i)));
+  return[...rep.sold].sort((a,b)=>a[0]<b[0]?-1:1).map(([d,ms])=>{
+    const items={};used.forEach(i=>items[i]=0);
+    for(const[m,q]of ms)for(const i of info.recipes[m]||[])if(i in items)items[i]+=q;
+    const old=info.stock[d],ids=S.products.map(p=>p.id).filter(i=>i in items),x={d,items,on:true};
+    x.txt=ids.filter(i=>items[i]).map(i=>`${esc(prodById(i).name)} ${fmt(items[i])}`).join(", ")||"Tidak ada yang memakai sirup atau susu";
+    const late=ids.filter(i=>items[i]&&(!info.opens[i]||info.opens[i]>d));
+    if(d>S.today){x.on=false;x.off=true;x.tag=["bad","Tanggal belum terjadi"];}
+    else if(old&&ids.every(i=>+(old.sold[i]||0)===items[i])&&ids.some(i=>i in old.sold)){x.on=false;x.tag=["good","Sudah masuk"];}
+    else if(old&&old.manual){x.on=false;x.tag=["warn","Sudah diisi manual"];x.why="Bila dinyalakan, gelas terjual yang diketik manual diganti dengan angka dari POST. Stok fisik tidak berubah.";}
+    else if(late.length){x.on=false;x.tag=["warn","Belum ada stok awal"];x.why=`Stok awal ${late.map(i=>esc(prodById(i).name)).join(", ")} belum diisi pada tanggal ini, jadi sisa stoknya akan minus.`;}
+    else if(old&&Object.keys(old.sold).length)x.tag=["neutral","Diperbarui"];
+    return x;});
+}
+function postFin(rep,info){
+  for(const x of rep.days){
+    const old=info.done[x.key],man=info.manual[x.d]||0;x.total=Math.round(x.total);
+    if(x.d>S.today){x.on=false;x.off=true;x.tag=["bad","Tanggal belum terjadi"];}
+    else if(old&&old.count===x.n&&Math.abs(old.total-x.total)<2){x.on=false;x.tag=["good","Sudah masuk"];}
+    else if(old&&old.count>x.n){x.on=false;x.tag=["warn","Lebih sedikit"];x.why=`Yang sudah tersimpan ${old.count} transaksi, ${rp(old.total)}. Nyalakan hanya bila laporan ini yang benar.`;}
+    else if(old){x.on=true;x.tag=["neutral","Diperbarui"];x.why=`Sebelumnya ${old.count} transaksi, ${rp(old.total)}.`;}
+    else if(man){x.on=false;x.tag=["warn","Ada catatan manual"];x.why=`Sudah ada pemasukan manual ${rp(man)}. Bila itu penjualan yang sama, jangan dinyalakan supaya tidak terhitung dua kali.`;}
+    else{x.on=true;x.tag=null;}
+  }
+  rep.nm={};for(const k of rep.keys)rep.nm[k]=postLabel(k,info.names);
+}
+function postPreview(rep,info){
+  const nm=rep.nm,todo=rep.byItem?[...rep.menus.values()].filter(m=>!info.recipes[m.name]):[];
+  const ready=rep.byItem&&!todo.length;if(ready&&!rep.stock)rep.stock=postStockDays(rep,info);const st=ready?rep.stock:[];
+  const setMenu=()=>recipeSheet(todo.length?todo:[...rep.menus.values()],info.recipes,r=>{info.recipes=r;rep.stock=null;postPreview(rep,info);},()=>postPreview(rep,info));
+  sheet(`<div class="hd"><h3>Periksa sebelum disimpan</h3></div>
+    <div class="small muted">Laporan ini berisi ${fmt(rep.n)} transaksi, total ${rp(rep.total)}. Jumlah yang dicatat adalah uang yang diterima, termasuk biaya layanan.</div>
+    <div class="lab psec">Pemasukan</div>
+    ${rep.other.n?`<div class="warnbox">${rep.other.n} baris bukan penjualan biasa, nilainya ${rp(rep.other.total)}, dan <b>tidak ikut dihitung</b>. Catat sendiri bila itu pengembalian uang.</div>`:""}
+    <div class="plist">${rep.days.map((x,i)=>`<label class="switch"><span><b>${HARI[parse(x.d).getDay()]}, ${fmtShort(x.d)}</b><span class="num">${rp(x.total)}</span><small>${x.n} transaksi${rep.outlets>1?" · "+esc(x.outlet):""}${x.tag?` <span class="pill ${x.tag[0]}">${x.tag[1]}</span>`:""}</small>${x.why?`<small>${x.why}</small>`:""}</span><input type="checkbox" data-pd="${i}" ${x.on?"checked":""} ${x.off?"disabled":""}></label>`).join("")}</div>
+    ${!rep.byItem?`<div class="small muted">Laporan ini tidak memuat nama menu, jadi stok tidak ikut diisi.</div>`:""}
+    ${todo.length?`<div class="lab psec">Stok</div><div class="status lock">${Object.keys(info.recipes).length?`Ada ${todo.length} menu baru.`:"Sebelum stok bisa diisi, tentukan sirup dan susu yang dipakai tiap menu."} Pemasukan tetap bisa disimpan tanpa ini.</div><button class="btn block" id="ppMenu">Atur bahan ${todo.length} menu</button>`:""}
+    ${ready?`<div class="lab psec">Stok: gelas terjual</div><div class="plist">${st.map((x,i)=>`<label class="switch"><span><b>${HARI[parse(x.d).getDay()]}, ${fmtShort(x.d)}</b><small>${x.txt}</small>${x.tag?`<small><span class="pill ${x.tag[0]}">${x.tag[1]}</span></small>`:""}${x.why?`<small>${x.why}</small>`:""}</span><input type="checkbox" data-ps="${i}" ${x.on?"checked":""} ${x.off?"disabled":""}></label>`).join("")}</div><button class="btn block" id="ppMenu">Ubah bahan menu</button>`:""}
+    <details class="pnames"><summary>Nama metode bayar</summary><div class="small muted">Nama ini yang muncul di Rekap. Perubahan diingat untuk impor berikutnya.</div>
+      ${rep.keys.map((k,i)=>`<label class="f">${esc(k)}<input class="inp sm txt" data-pn="${i}" value="${esc(nm[k])}" maxlength="30"></label>`).join("")}</details>
+    <div class="err" id="ppErr" role="alert"></div>
+    <button class="btn primary block" id="ppGo"></button><button class="btn block" id="ppNo">Batal</button>`,el=>{
+    const b=$("ppGo"),label=()=>{const on=rep.days.filter(x=>x.on),so=st.filter(x=>x.on).length;b.disabled=!on.length&&!so;const t=[on.length?`${on.length} hari pemasukan`:"",so?`${so} hari stok`:""].filter(Boolean).join(" dan ");b.textContent=t?"Simpan "+t:"Tidak ada yang dipilih";return b.textContent;};
+    label();if($("ppMenu"))$("ppMenu").onclick=setMenu;
+    el.querySelectorAll("[data-ps]").forEach(c=>c.onchange=()=>{st[c.dataset.ps].on=c.checked;label();});$("ppNo").onclick=closeSheet;
+    el.querySelectorAll("[data-pd]").forEach(c=>c.onchange=()=>{rep.days[c.dataset.pd].on=c.checked;label();});
+    el.querySelectorAll("[data-pn]").forEach(c=>c.oninput=()=>{const k=rep.keys[c.dataset.pn];nm[k]=c.value.trim()||postName(k);});
+    b.onclick=async()=>{$("ppErr").textContent="";const on=rep.days.filter(x=>x.on);spin(b,"Menyimpan…");
+      try{const r=await act(["kas","stok"],"importPost",{names:nm,stock:st.filter(x=>x.on).map(x=>({d:x.d,items:x.items})),days:on.map(x=>({d:x.d,outlet:x.outlet,rows:[...x.m.values()]}))});
+        closeSheet();S.date=r.last;if(S.tab==="kas")loadKas();toast([r.days?`Pemasukan ${rp(r.total)}`:"",r.stock?`stok ${r.stock} hari`:""].filter(Boolean).join(" dan ").replace(/^s/,"S")+" tersimpan ✓");}
+      catch(e){$("ppErr").textContent=e.message;unspin(b);label();}};
   });
 }
 
@@ -1199,7 +1367,7 @@ function rekapKas(r){
   if(!r.count)return`<div class="card empty">Belum ada transaksi di ${fmtMonth(r.month)}.</div>`;
   const net=r.masuk-r.keluar,pnet=r.prev.masuk-r.prev.keluar,delta=net-pnet;
   let h=`<div class="kpi"><div class="hero" style="background:${net>=0?"linear-gradient(135deg,#13865C,#0E5E43)":"linear-gradient(135deg,#D2445C,#9E2B40)"}"><div class="k">${net>=0?"Laba bersih":"Rugi bersih"} ${fmtMonth(r.month)}</div><div class="v num">${net<0?"−":""}${rp(Math.abs(net))}</div>
-   <div class="s">${r.prev.masuk||r.prev.keluar?`${delta>=0?"▲":"▼"} ${rp(Math.abs(delta))} dibanding bulan lalu`:"Belum ada data bulan lalu"} · ${r.count} transaksi</div></div>
+   <div class="s">${r.prev.masuk||r.prev.keluar?`${delta>=0?"▲":"▼"} ${rp(Math.abs(delta))} dibanding bulan lalu`:"Belum ada data bulan lalu"} · ${r.count} catatan</div></div>
    <div class="tiles"><div class="tile"><div class="k">Pemasukan</div><div class="v num c-in">${rp(r.masuk)}</div></div><div class="tile"><div class="k">Pengeluaran</div><div class="v num c-out">${rp(r.keluar)}</div></div></div></div>`;
   h+=`<div class="sec"><h3>Arus kas harian</h3></div><div class="card">${dayChart(r)}<div class="legend"><span><i style="background:var(--in)"></i>Pemasukan</span><span><i style="background:var(--out)"></i>Pengeluaran</span></div></div>`;
   const bars=(obj,color,total)=>{const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const max=e.length?e[0][1]:1;
@@ -1322,6 +1490,7 @@ function renderSettings(){
     <div class="logo-edit"><div class="logo big">${logoHtml()}</div><div style="display:flex;flex-direction:column;gap:8px"><label class="btn file">${S.brand.logo?"Ganti logo":"Unggah logo"}<input type="file" accept="image/png,image/jpeg,image/webp" id="logoFile"></label>${S.brand.logo?'<button class="btn danger" id="logoDel" style="min-height:38px">Hapus logo</button>':""}<span class="hint">Gambar persegi berformat PNG atau JPG. Ukurannya otomatis diperkecil.</span></div></div>
     <label class="f">Nama toko<input class="inp sm" data-set="shop" value="${esc(d.shop)}" maxlength="60"></label>
     <label class="f">Tagline<input class="inp sm txt" data-set="tagline" value="${esc(d.tagline)}" maxlength="80"></label></div>`;
+  if(S.setSub==="produk")h+=`<div class="card pad stackv" style="margin-bottom:12px"><h3>Bahan menu POST.</h3><div class="muted small">Sirup dan susu yang dipakai tiap menu, untuk mengisi gelas terjual dari laporan POST.</div><button class="btn block" data-recipes>Atur bahan menu</button></div>`;
   if(S.setSub==="produk")h+=`<div class="card pad stackv"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Produk dan takaran</h3><button class="btn" id="addProd" style="min-height:40px">＋ Produk</button></div>
     ${d.products.map((p,i)=>{const o=S.openProd[i];return`<div class="set-prod">
       <button type="button" class="sumrow" data-openprod="${i}" aria-expanded="${!!o}" style="${p.active===false?"opacity:.55":""}"><span class="flav" style="background:${flavColor(p.name||"?")}">${esc(initials(p.name||"?"))}</span><span class="nm"><b>${esc(p.name)}</b><span>${p.active===false?"Nonaktif. ":""}${esc(p.type)}, takaran ${esc(p.takaran)} ml, minimum ${esc(str(p.min))} ${p.type==="Susu"?"liter":"ml"}</span></span><span class="chev">${R}</span></button>
@@ -1380,6 +1549,8 @@ V.addEventListener("click",e=>{
   if(ds.retry!=null){go(S.tab);return;}
   if(ds.sub){if(ds.sub===S.stokSub)return;guard(()=>{S.stokSub=ds.sub;go("stok");});return;}
   if(ds.filter){S.filter=ds.filter;S.tab==="stok"&&S.stokSub==="awal"?renderOpening():renderDay();return;}
+  if("recipes" in ds){recipeSettings(t);return;}
+  if("post" in ds){postSheet();return;}
   if(ds.newtx){txForm(ds.newtx);return;}
   if(ds.tx){txDetail(ds.tx);return;}
   if(ds.rs){restockDetail(ds.rs);return;}

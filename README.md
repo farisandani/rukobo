@@ -7,6 +7,7 @@ melalui Google Apps Script (Code.gs).
 - `index.html`: tampilan aplikasi (sama dengan versi Apps Script)
 - `config.js`: berisi URL Web App Apps Script (berakhiran `/exec`)
 - `manifest.webmanifest`, `sw.js`, `icons/`: agar bisa dipasang di layar utama HP
+- `lib/xlsx.js`: pembaca file Excel untuk Impor dari POST. (SheetJS 0.20.3, lisensi Apache 2.0)
 - `vercel.json`: pengaturan Vercel
 
 ## Mengganti ikon dengan logo sendiri

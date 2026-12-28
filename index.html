@@ -489,6 +489,9 @@ nav.tabs svg{flex:none}
 .kres{background:var(--surface-2);border-radius:14px;padding:12px 14px}.kres p{margin:0}.kbig{font-family:var(--display);font-size:28px;font-weight:800;line-height:1.2}.kres .mrows{margin-top:6px}.kres .mrows>div:last-child{border-bottom:0;padding-bottom:0}
 .pcard .nm{flex:1 1 110px;min-width:110px}
 @media (max-width:639px){.orow.three{flex-wrap:wrap}.orow.three>div{flex:1 0 100%}.orow.three .mini{flex:1}}
+.ksteps{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.ksteps summary{cursor:pointer;font-weight:700;font-size:13px;padding:4px 0}
+.ksteps ol{list-style:none;margin:4px 0 0;padding:0}.ksteps li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:5px 0;font-size:13px}.ksteps li span{color:var(--muted)}.ksteps li b{margin-left:auto;text-align:right}.ksteps p{margin:6px 0 0!important}
+.kodd{margin-top:8px;font-size:13px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -900,7 +903,8 @@ function calcDay(id){
   else if(post)pill='<span class="pill neutral">Belum diukur</span>';
   else if(toNum(dr.terjual))pill='<span class="pill neutral">'+gelasOf(it,exp)+' gelas lagi</span>';
   q("[data-st]").innerHTML=pill;if(post)calcSummary();
-  q("[data-gh]").textContent=dr.mode==="gram"?(dr.gram?`Hasil: ${fmt(gramToMl(dr.gram,it.empty))} ml, yaitu (berat dikurangi ${fmt(it.empty)} gram botol kosong) dikali ${str(S.density)}. Untuk lebih dari 1 botol, tulis seperti 1026+880.`:`Timbang botol beserta isinya. Berat dikurangi ${fmt(it.empty)} gram botol kosong, lalu dikali ${str(S.density)}.`):"";
+  const odd=dr.mode==="gram"&&dr.gram?oddNote(it,dr.gram.replace(/[;\s]+/g,"+"),true):"";
+  q("[data-gh]").textContent=dr.mode==="gram"?(dr.gram?(odd?"Periksa lagi. "+odd+" ":"")+`Hasil: ${fmt(gramToMl(dr.gram,it.empty))} ml, yaitu (berat dikurangi ${fmt(it.empty)} gram botol kosong) dikali ${str(S.density)}. Untuk lebih dari 1 botol, tulis seperti 1026+880.`:`Timbang botol beserta isinya. Berat dikurangi ${fmt(it.empty)} gram botol kosong, lalu dikali ${str(S.density)}.`):"";
 }
 function updateSave(){
   const b=$("saveBtn");if(!b)return;const bar=b.closest(".savebar");
@@ -920,6 +924,17 @@ async function saveDay(){
 }
 
 /* ================= STOK: kalkulator ================= */
+/** Peringatan bila angka satu botol atau pack tidak masuk akal. gram: ditimbang bersama botolnya. */
+function oddNote(p,text,gram){
+  const w=packWord(p),cap=isMilk(p)?p.isi*1000:p.isi,L=String(text||"").split("+").map(toNum).filter(x=>x!=null&&x>0);
+  for(const x of L){
+    if(gram&&x<p.empty)return`${fmt(x)} gram lebih ringan daripada ${w} kosong (${fmt(p.empty)} gram). Periksa lagi timbangannya.`;
+    const ml=gram?(x-(p.empty||0))*S.density:x;
+    if(cap&&ml>cap*1.03)return`Hasilnya ${fmt(Math.round(ml))} ml, padahal 1 ${w} hanya berisi ${fmt(cap)} ml.${gram?` Satu ${w} penuh seharusnya sekitar ${fmt(Math.round(cap/S.density+(p.empty||0)))} gram. Bila ada beberapa ${w}, timbang satu per satu dan pisahkan dengan tanda tambah.`:` Bila ada beberapa ${w}, pisahkan dengan tanda tambah.`}`;
+  }
+  return"";
+}
+const stepsHtml=(rows,why)=>`<details class="ksteps" open><summary>Cara menghitung</summary><ol>${rows.map(r=>`<li><span>${r[0]}</span><b class="num">${r[1]}</b></li>`).join("")}</ol>${why?`<p class="small muted">${why}</p>`:""}</details>`;
 /** Jumlah beberapa angka yang dipisah tanda +, misalnya "300+120". null bila ada yang bukan angka. */
 function sumOf(v){const p=String(v||"").split("+").map(x=>x.trim()).filter(Boolean);if(!p.length)return 0;const n=p.map(toNum);return n.some(x=>x==null||x<0)?null:n.reduce((a,x)=>a+x,0);}
 const calcItems=()=>S.stokSub==="awal"?S.open.items:S.day.items;
@@ -950,9 +965,17 @@ function calcSheet(id){
         else if(!f.full.trim()&&!f.rest.trim())h=`<p class="muted small">Isi jumlah ${w} untuk melihat hasilnya.</p>`;
         else{
           const v=milk?full*p.isi+rest/1000:full*p.isi+rest;result=milk?Math.round(v*100)/100:Math.round(v);
-          const now=stockNow(p);
-          h=`<div class="kbig num">${unitTxt(p,result)}</div><div class="small muted">${fmt(full)} ${w} × ${fmt(p.isi)} ${p.unit}${rest?` + ${fmt(Math.round(rest))} ml`:""}</div>
-            <div class="mrows"><div><span>Cukup untuk</span><b class="num">${fmt(gelasOf(p,result))} gelas</b></div>${awal?"":`<div><span>${physOf(p,S.draft[p.id])!=null?"Hasil ukur yang terisi sekarang":"Seharusnya sisa"}</span><b class="num">${unitTxt(p,now)}</b></div>`}</div>`;
+          const now=stockNow(p),odd=oddNote(p,f.rest,gram),L=f.rest.split("+").map(toNum).filter(x=>x!=null&&x>0),steps=[];
+          const liq=ml=>milk?fmt(ml/1000)+" liter":fmt(Math.round(ml*10)/10)+" ml",parts=[];
+          if(full){steps.push([`${fmt(full)} ${w} utuh`,`${fmt(full)} × ${fmt(p.isi)} ${p.unit} = ${fmt(full*p.isi)} ${p.unit}`]);parts.push(fmt(full*p.isi));}
+          L.forEach((x,i)=>{const nm=`${w[0].toUpperCase()+w.slice(1)} terbuka${L.length>1?" "+(i+1):""}`;
+            if(gram){const net=Math.max(0,x-(p.empty||0));steps.push([`${nm}: berat isi`,`${fmt(x)} − ${fmt(p.empty)} = ${fmt(net)} gram`],[`${nm}: gram ke ml`,`${fmt(net)} × ${str(S.density)} = ${liq(net*S.density)}`]);parts.push(fmt(Math.round(net*S.density*10)/10));}
+            else{steps.push([nm,milk?`${fmt(x)} ml ÷ 1.000 = ${liq(x)}`:liq(x)]);parts.push(milk?fmt(x/1000):fmt(x));}});
+          if(parts.length>1)steps.push(["Dijumlahkan",`${parts.join(" + ")} = ${fmt(result)} ${p.unit}${!milk&&Math.abs(full*p.isi+rest-result)>.01?" (dibulatkan)":""}`]);
+          if(inPack(p)&&p.isi!==1)steps.push(["Liter ke pack",`${fmt(result)} ÷ ${fmt(p.isi)} = ${unitTxt(p,result)}`]);
+          if(p.takaran)steps.push(["Cukup untuk",`${fmt(milk?result*1000:result)} ml ÷ ${fmt(p.takaran)} ml = ${fmt(gelasOf(p,result))} gelas`]);
+          h=`<div class="kbig num">${unitTxt(p,result)}</div>${odd?`<div class="warnbox kodd"><b>Periksa lagi.</b> ${odd}</div>`:""}
+            <div class="mrows"><div><span>Cukup untuk</span><b class="num">${fmt(gelasOf(p,result))} gelas</b></div>${awal?"":`<div><span>${physOf(p,S.draft[p.id])!=null?"Hasil ukur yang terisi sekarang":"Seharusnya sisa"}</span><b class="num">${unitTxt(p,now)}</b></div>`}</div>`+stepsHtml(steps,[gram&&L.length?`${fmt(p.empty)} gram adalah berat botol kosong. ${str(S.density)} mengubah gram menjadi ml, karena sirup lebih berat daripada air: 1 gram sirup berisi ${str(S.density)} ml.`:"",p.takaran?`Takaran standar ${esc(p.name)} ${fmt(p.takaran)} ml per gelas. Gelas dibulatkan ke bawah.`:""].filter(Boolean).join(" "));
         }
         go.classList.toggle("hide",!can);go.disabled=result==null;
         go.textContent=awal?"Pakai sebagai stok awal":"Pakai sebagai "+(dayMode()==="post"?"sisa hasil ukur":"stok fisik");
@@ -963,8 +986,11 @@ function calcSheet(id){
         else if(n==null||n<0||dose==null||dose<=0)h='<p class="err">Isi dengan angka.</p>';
         else{
           const ml=n*dose,need=milk?ml/1000:ml,have=stockNow(p),less=need-Math.max(0,have),packs=less>1e-9&&p.isi?Math.ceil(less/p.isi-1e-9):0;
-          h=`<div class="kbig num">${unitTxt(p,need)}</div><div class="small muted">${fmt(n)} gelas × ${fmt(dose)} ml</div>
-            <div class="mrows"><div><span>Stok ${fmtShort(S.date)}</span><b class="num">${unitTxt(p,have)}</b></div><div><span>${less>1e-9?"Kurang":"Sisa setelah dipakai"}</span><b class="num ${less>1e-9?"c-out":"c-in"}">${unitTxt(p,Math.abs(less))}</b></div>${packs?`<div><span>Perlu ditambah</span><b class="num">${fmt(packs)} ${w}</b></div>`:""}</div>`;
+          h=`<div class="kbig num">${unitTxt(p,need)}</div>
+            <div class="mrows"><div><span>Stok ${fmtShort(S.date)}</span><b class="num">${unitTxt(p,have)}</b></div><div><span>${less>1e-9?"Kurang":"Sisa setelah dipakai"}</span><b class="num ${less>1e-9?"c-out":"c-in"}">${unitTxt(p,Math.abs(less))}</b></div>${packs?`<div><span>Perlu ditambah</span><b class="num">${fmt(packs)} ${w}</b></div>`:""}</div>`+stepsHtml([["Kebutuhan",`${fmt(n)} gelas × ${fmt(dose)} ml = ${fmt(ml)} ml`],
+            ...(milk?[["ml ke liter",`${fmt(ml)} ÷ 1.000 = ${fmt(need)} liter`]]:[]),
+            [less>1e-9?"Kekurangan":"Sisa",less>1e-9?`${fmt(need)} − ${fmt(Math.max(0,have))} = ${fmt(less)} ${p.unit}`:`${fmt(have)} − ${fmt(need)} = ${fmt(-less)} ${p.unit}`],
+            ...(packs?[["Perlu ditambah",`${fmt(less)} ÷ ${fmt(p.isi)} = ${fmt(less/p.isi)}, menjadi ${fmt(packs)} ${w}`]]:[])],packs?`Dibulatkan ke atas karena ${w} dibeli utuh.`:"");
         }
       }
       out.innerHTML=h;
@@ -1029,7 +1055,8 @@ function openInput(it,dr,dis){
 function calcOpen(id){
   const it=S.open.items.find(x=>x.id===id),dr=S.draft[id],card=$("p-"+id);if(!card)return;
   const gh=card.querySelector("[data-gh]");
-  if(dr.mode==="gram")gh.textContent=dr.gram?`Hasil: ${fmt(gramToMl(dr.gram,it.empty))} ml (berat dikurangi ${fmt(it.empty)} gram botol kosong, dikali ${str(S.density)})`:`Timbang botol beserta isinya, pisahkan dengan + untuk lebih dari 1 botol.`;
+  const odd=dr.mode==="gram"&&dr.gram?oddNote(it,dr.gram.replace(/[;\s]+/g,"+"),true):"";
+  if(dr.mode==="gram")gh.textContent=dr.gram?(odd?"Periksa lagi. "+odd+" ":"")+`Hasil: ${fmt(gramToMl(dr.gram,it.empty))} ml (berat dikurangi ${fmt(it.empty)} gram botol kosong, dikali ${str(S.density)})`:`Timbang botol beserta isinya, pisahkan dengan + untuk lebih dari 1 botol.`;
   const v=dr.mode==="gram"&&dr.gram?gramToMl(dr.gram,it.empty):toNum(dr.value);
   card.querySelector("[data-st]").innerHTML=v!=null?`<span class="pill good">${unitTxt(it,v)}</span>`:"";
 }

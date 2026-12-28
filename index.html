@@ -474,6 +474,7 @@ nav.tabs svg{flex:none}
 .mrow summary{display:flex;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;list-style:none;min-height:52px}.mrow summary::-webkit-details-marker{display:none}
 .mrow .mid{flex:1;min-width:0}.mrow .mid b{display:block;font-size:14px;overflow-wrap:anywhere}.mrow .mid span{font-size:12px;color:var(--muted)}.mrow .mid .pill{font-size:11px;padding:1px 7px;color:var(--warn)}
 .mrow .pick{padding:2px 14px 14px}.mrow[hidden]{display:none}.pnames .mlist{margin-top:10px}
+.dl{margin:8px 0;padding-left:18px}.dl li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -1041,6 +1042,53 @@ function txDetail(id){
   });
 }
 
+/* ================= RESET DATA ================= */
+const RESET=[["kas","Keuangan"],["harian","Stok harian"],["tambah","Tambah stok"],["awal","Stok awal"],["absen","Absensi"]];
+function resetDataForm(){
+  const f={scope:"bulan",source:"semua",date:S.today,month:S.today.slice(0,7)},on={};let info=null,seq=0;
+  const seg=(id,list,v)=>`<div class="pick" id="${id}">${list.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===v}">${l}</button>`).join("")}</div>`;
+  const when=()=>f.scope==="hari"?fmtDate(f.date):f.scope==="bulan"?"bulan "+fmtMonth(f.month):"semua waktu";
+  const src=()=>({semua:"impor dan manual",impor:"hasil impor dari POST.",manual:"yang diisi manual"})[f.source];
+  const desc=k=>{const x=info[k];if(!x.count)return"Tidak ada data";
+    if(k==="kas")return`${fmt(x.count)} catatan${x.masuk?", pemasukan "+rp(x.masuk):""}${x.keluar?", pengeluaran "+rp(x.keluar):""}`;
+    if(k==="harian")return`${fmt(x.days)} hari. `+({semua:"Gelas terjual, stok fisik, dan keterangan",impor:"Gelas terjual dari POST. Stok fisik tetap ada",manual:"Yang diketik manual. Gelas terjual dari POST. tetap ada"})[f.source];
+    if(k==="tambah")return`${fmt(x.count)} catatan barang masuk`;if(k==="awal")return`${fmt(x.count)} catatan stok awal`;return`${fmt(x.count)} catatan beserta fotonya`;};
+  sheet(`<h3>Reset data</h3>
+    <div><div class="lab">Asal data</div>${seg("rdSrc",[["semua","Semua"],["impor","Impor dari POST."],["manual","Diisi manual"]],f.source)}</div>
+    <div><div class="lab">Rentang waktu</div>${seg("rdScope",[["hari","Satu hari"],["bulan","Satu bulan"],["semua","Semua waktu"]],f.scope)}</div>
+    <label class="f hide" id="rdDay">Tanggal<input class="inp sm" type="date" id="rdDate" value="${f.date}" max="${S.today}"></label>
+    <div id="rdMonth" class="monthnav" style="margin:0;box-shadow:none;background:var(--surface-2)"><button type="button" class="iconbtn" data-mm="-1" aria-label="Bulan sebelumnya">${L}</button><h3 id="rdMon"></h3><button type="button" class="iconbtn" data-mm="1" aria-label="Bulan berikutnya">${R}</button></div>
+    <div><div class="lab">Data yang dihapus</div><div class="plist">${RESET.map(([k,l])=>`<label class="switch"><span><b>${l}</b><small data-rc="${k}">Menghitung…</small></span><input type="checkbox" data-rk="${k}" disabled></label>`).join("")}</div></div>
+    <div class="small muted" id="rdNote"></div><div class="err" id="rdErr" role="alert"></div>
+    <button class="btn solid-bad block" id="rdGo" disabled>Lanjutkan</button><button class="btn block" id="rdNo">Batal</button>`,el=>{
+    const box=k=>el.querySelector(`[data-rk="${k}"]`),sel=()=>RESET.filter(([k])=>on[k]&&info&&info[k].count);
+    const draw=()=>{
+      for(const[k]of RESET){const b=box(k),has=!!(info&&info[k].count);b.disabled=!has;b.checked=has&&!!on[k];el.querySelector(`[data-rc="${k}"]`).textContent=info?desc(k):"Menghitung…";}
+      const s=sel().map(x=>x[0]),t=[];
+      if(s.includes("tambah")&&!s.includes("kas"))t.push("Pengeluaran dari Tambah stok tetap tercatat di Keuangan. Pilih Keuangan juga bila ingin ikut dihapus.");
+      if((s.includes("awal")||s.includes("tambah"))&&info.harian.count&&!s.includes("harian"))t.push("Sisa stok dihitung ulang dan bisa menjadi minus, karena gelas terjual masih ada.");
+      $("rdNote").textContent=t.join(" ");$("rdGo").disabled=!s.length;
+    };
+    const upd=async()=>{
+      $("rdDay").classList.toggle("hide",f.scope!=="hari");$("rdMonth").classList.toggle("hide",f.scope!=="bulan");$("rdMon").textContent=fmtMonth(f.month);el.querySelector('[data-mm="1"]').disabled=f.month>=S.today.slice(0,7);
+      const my=++seq;info=null;$("rdErr").textContent="";draw();
+      try{const r=await api("resetData",S.token,{...f,preview:true});if(my!==seq||!el.isConnected||!$("rdGo"))return;info=r;draw();}
+      catch(e){if(my===seq&&$("rdErr")){$("rdErr").textContent=e.message;}}
+    };
+    const pick=(id,key)=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{f[key]=b.dataset.v;$(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));upd();});
+    pick("rdSrc","source");pick("rdScope","scope");
+    $("rdDate").onchange=e=>{if(e.target.value){f.date=e.target.value>S.today?S.today:e.target.value;e.target.value=f.date;upd();}};
+    el.querySelectorAll("[data-mm]").forEach(b=>b.onclick=()=>{f.month=addMonths(f.month,+b.dataset.mm);upd();});
+    el.querySelectorAll("[data-rk]").forEach(c=>c.onchange=()=>{on[c.dataset.rk]=c.checked;draw();});
+    $("rdNo").onclick=closeSheet;
+    $("rdGo").onclick=()=>{const s=sel(),now=info;info=now;
+      ask({title:"Hapus data ini?",word:"HAPUS",ok:"Hapus data",body:`<b>${esc(when()[0].toUpperCase()+when().slice(1))}</b>, ${src()}:<ul class="dl">${s.map(([k,l])=>`<li><b>${l}</b>: ${desc(k)}</li>`).join("")}</ul>Data yang dihapus tidak bisa dikembalikan dari aplikasi ini.`,run:async()=>{
+        const r=await act(["stok","kas","absen","akun"],"resetData",{...f,parts:s.map(x=>x[0])});
+        S.users=null;closeSheet();toast("Data terhapus: "+s.map(x=>x[1]).join(", ")+" ✓"+(r.photosLeft?". "+r.photosLeft+" foto belum terhapus, hapus dari Google Drive":""));}});};
+    upd();
+  });
+}
+
 /* ================= IMPOR DARI POST. ================= */
 const XLSX_SRC="/lib/xlsx.js",XLSX_SUM="";
 let xlsxP;function excelReader(){
@@ -1476,7 +1524,7 @@ async function resetForm(pre){
 function reloadView(){if(S.tab==="absen")loadAbsen();else if(S.tab==="rekap")loadRekap();else if(S.tab==="settings"&&S.setSub==="akun")loadUsers();}
 
 /* ================= SETTINGS ================= */
-const SETS=[["akun","Pengguna"],["toko","Toko dan logo"],["produk","Produk"],["kas","Keuangan"],["absen","Absensi"]];
+const SETS=[["akun","Pengguna"],["toko","Toko dan logo"],["produk","Produk"],["kas","Keuangan"],["absen","Absensi"],["reset","Reset data"]];
 function openSettings(){if(S.setSub==="akun")loadUsers();else renderSettings();}
 function newDraft(){S.setDraft={attPhoto:S.attPhoto,shop:S.brand.shop||"",tagline:S.brand.tagline||"",catIn:S.fin.masuk.join(", "),catOut:S.fin.keluar.join(", "),methods:S.fin.metode.join(", "),products:JSON.parse(JSON.stringify(S.allProducts))};S.setDraft.was=JSON.stringify(S.setDraft.products);S.openProd={};S.dirty=false;}
 function renderSettings(){
@@ -1509,10 +1557,12 @@ function renderSettings(){
   if(S.setSub==="absen")h+=`<div class="card pad stackv"><h3>Absensi</h3>
       <label class="switch"><span>Wajib foto selfie<small>Berlaku untuk absen masuk dan absen pulang. Foto disimpan di folder Google Drive "Foto Absensi" milik owner.</small></span><input type="checkbox" id="setAttPhoto" ${d.attPhoto?"checked":""}></label></div>
     <div class="card pad stackv" style="margin-top:12px"><h3>Hapus atau reset absensi</h3><div class="muted small">Hapus catatan absensi milik pengguna mana pun: hari ini saja, satu bulan, atau semua waktu.</div><button class="btn danger block" data-resetfor="">Pilih absensi yang dihapus</button></div>`;
+  if(S.setSub==="reset")h+=`<div class="card pad stackv"><h3>Reset data</h3><div class="muted small">Hapus data stok, keuangan, dan absensi, baik hasil impor dari POST. maupun yang diisi manual. Anda bisa memilih tanggal, bulan, atau semua waktu, dan melihat jumlahnya sebelum dihapus.</div>
+    <div class="muted small">Akun, pengaturan, daftar produk, dan bahan menu tidak ikut terhapus.</div><button class="btn danger block" data-resetdata>Pilih data yang dihapus</button></div>`;
   h+="</div>";
   $("view").innerHTML=h;
   const on=document.querySelector('.menu [aria-pressed="true"]');if(on){const m=on.parentElement;m.scrollLeft=on.offsetLeft-m.clientWidth/2+on.offsetWidth/2;}
-  $("savebar").innerHTML=S.setSub==="akun"&&!S.dirty?"":`<div class="savebar"><div class="in"><button class="btn primary block" id="saveBtn" data-save="settings">Simpan pengaturan</button></div></div>`;updateSave();
+  $("savebar").innerHTML=(S.setSub==="akun"||S.setSub==="reset")&&!S.dirty?"":`<div class="savebar"><div class="in"><button class="btn primary block" id="saveBtn" data-save="settings">Simpan pengaturan</button></div></div>`;updateSave();
   if($("logoFile"))$("logoFile").onchange=e=>uploadLogo(e.target.files[0]);
   if($("setAttPhoto"))$("setAttPhoto").onchange=e=>{d.attPhoto=e.target.checked;S.dirty=true;updateSave();};
   if($("logoDel"))$("logoDel").onclick=async()=>{try{applyBoot(await api("saveLogo",S.token,""));renderSettings();toast("Logo dihapus");}catch(err){toast(err.message,true);}};
@@ -1560,6 +1610,7 @@ V.addEventListener("click",e=>{
   if(ds.openprod!=null){S.openProd[ds.openprod]=!S.openProd[ds.openprod];renderSettings();return;}
   if(ds.useradd!=null){userForm();return;}
   if(ds.user){userForm(ds.user);return;}
+  if("resetdata" in ds){resetDataForm();return;}
   if(ds.resetfor!=null){resetForm(ds.resetfor);return;}
   if(ds.absf!=null){S.absFilter=S.absFilter===ds.absf?"":ds.absf;renderRekap();return;}
   if(ds.rsub){S.rekapSub=ds.rsub;S.absFilter="";loadRekap();return;}
